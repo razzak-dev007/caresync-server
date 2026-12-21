@@ -8,3 +8,6 @@ Thumbs.db
 coverage/
 *.log
 .vercel
+
+.vercel
+.env*
