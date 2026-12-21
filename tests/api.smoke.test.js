@@ -162,12 +162,38 @@ async function main() {
     });
     assert.strictEqual(weakPwd.status, 400);
 
-    console.log('[Test] 8. Wishlist toggle & Contact ticket...');
+    console.log('[Test] 8. Wishlist toggle, Admin Departments CRUD & Contact ticket...');
     const wish = await req(baseUrl, `/api/profile/wishlist/${firstDoctorId}`, {
       method: 'POST',
       token: patientToken,
     });
     assert.strictEqual(wish.status, 200);
+
+    const newDept = await req(baseUrl, '/api/admin/departments', {
+      method: 'POST',
+      token: adminToken,
+      body: {
+        name: 'Ophthalmology',
+        description: 'Comprehensive eye exams, cataract consultation, and retinal care.',
+        commonConditions: ['Dry Eyes', 'Cataract', 'Glaucoma'],
+      },
+    });
+    assert.strictEqual(newDept.status, 201);
+    const listDepts = await req(baseUrl, '/api/admin/departments', { token: adminToken });
+    assert.strictEqual(listDepts.status, 200);
+    assert.ok(listDepts.data.departments.some((d) => d.name === 'Ophthalmology'));
+    const toggledDept = await req(baseUrl, `/api/admin/departments/${newDept.data.department._id}`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { isActive: false },
+    });
+    assert.strictEqual(toggledDept.status, 200);
+    assert.strictEqual(toggledDept.data.department.isActive, false);
+    const deletedDept = await req(baseUrl, `/api/admin/departments/${newDept.data.department._id}`, {
+      method: 'DELETE',
+      token: adminToken,
+    });
+    assert.strictEqual(deletedDept.status, 200);
 
     const ticket = await req(baseUrl, '/api/contact', {
       method: 'POST',

@@ -234,7 +234,22 @@ const getAdminTransactions = asyncHandler(async (req, res) => {
   res.json({ success: true, transactions });
 });
 
-// Admin: manage departments
+// Admin: list & manage departments
+const getAdminDepartments = asyncHandler(async (_req, res) => {
+  const departments = await Department.find().sort({ name: 1 }).lean();
+  const counts = await DoctorProfile.aggregate([
+    { $group: { _id: '$department', totalDoctors: { $sum: 1 } } },
+  ]);
+  const countMap = new Map(counts.map((c) => [c._id.toLowerCase(), c.totalDoctors]));
+  res.json({
+    success: true,
+    departments: departments.map((d) => ({
+      ...d,
+      specialistCount: countMap.get(d.name.toLowerCase()) || 0,
+    })),
+  });
+});
+
 const createDepartment = asyncHandler(async (req, res) => {
   const { name, description, icon = 'Stethoscope', commonConditions = [], avgWaitTime = '15 mins' } = req.body;
   if (!name || !description) {
@@ -256,6 +271,40 @@ const createDepartment = asyncHandler(async (req, res) => {
   });
 
   res.status(201).json({ success: true, message: 'Department created.', department });
+});
+
+const updateDepartment = asyncHandler(async (req, res) => {
+  const { name, description, icon, avgWaitTime, isActive, commonConditions } = req.body;
+  const dept = await Department.findById(req.params.id);
+  if (!dept) {
+    throw new ApiError(404, 'Department not found.', 'NOT_FOUND');
+  }
+  if (name && name.trim()) {
+    dept.name = name.trim();
+    dept.slug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+  }
+  if (description !== undefined) dept.description = String(description).trim();
+  if (icon) dept.icon = icon;
+  if (avgWaitTime) dept.avgWaitTime = String(avgWaitTime).trim();
+  if (typeof isActive === 'boolean') dept.isActive = isActive;
+  if (commonConditions !== undefined) {
+    dept.commonConditions = Array.isArray(commonConditions)
+      ? commonConditions
+      : String(commonConditions)
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean);
+  }
+  await dept.save();
+  res.json({ success: true, message: `Updated ${dept.name} department.`, department: dept });
+});
+
+const deleteDepartment = asyncHandler(async (req, res) => {
+  const dept = await Department.findByIdAndDelete(req.params.id);
+  if (!dept) {
+    throw new ApiError(404, 'Department not found.', 'NOT_FOUND');
+  }
+  res.json({ success: true, message: `Removed ${dept.name} department.` });
 });
 
 // Admin: support tickets
@@ -287,7 +336,10 @@ module.exports = {
   getAdminUsers,
   updateAdminUser,
   getAdminTransactions,
+  getAdminDepartments,
   createDepartment,
+  updateDepartment,
+  deleteDepartment,
   getSupportTickets,
   updateSupportTicketStatus,
 };

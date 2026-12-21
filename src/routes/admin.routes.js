@@ -6,7 +6,10 @@ const {
   getAdminUsers,
   updateAdminUser,
   getAdminTransactions,
+  getAdminDepartments,
   createDepartment,
+  updateDepartment,
+  deleteDepartment,
   getSupportTickets,
   updateSupportTicketStatus,
 } = require('../controllers/admin.controller');
@@ -23,7 +26,10 @@ router.patch('/doctors/:id', updateDoctorVerification);
 router.get('/users', getAdminUsers);
 router.patch('/users/:id', updateAdminUser);
 router.get('/transactions', getAdminTransactions);
+router.get('/departments', getAdminDepartments);
 router.post('/departments', createDepartment);
+router.patch('/departments/:id', updateDepartment);
+router.delete('/departments/:id', deleteDepartment);
 router.get('/tickets', getSupportTickets);
 router.patch('/tickets/:id', updateSupportTicketStatus);
 
